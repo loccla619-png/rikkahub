@@ -1,0 +1,61 @@
+name: Plus plugin smoke test
+on:
+  push:
+    branches: [plus/plugins-3.4.1]
+
+permissions:
+  contents: read
+
+jobs:
+  debug:
+    if: github.repository == 'loccla619-png/rikkahub'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - name: Prepare web UI
+        working-directory: web-ui
+        run: pnpm install --frozen-lockfile
+      - name: Prepare offline Firebase placeholders for debug only
+        run: |
+          mkdir -p app/src/githubDebug
+          cat > app/src/githubDebug/google-services.json <<'EOF'
+          {
+            "project_info":{"project_number":"000000000000","project_id":"demo-rikkaplus"},
+            "client":[{
+              "client_info":{"mobilesdk_app_id":"1:000000000000:android:0000000000000000","android_client_info":{"package_name":"me.rerere.rikkahub.debug"}},
+              "api_key":[{"current_key":"debug-placeholder-not-a-credential"}]
+            }],
+            "configuration_version":"1"
+          }
+          EOF
+          cat > app/src/githubDebug/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application>
+              <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true"/>
+              <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false"/>
+            </application>
+          </manifest>
+          EOF
+      - name: Run plugin tests and assemble Github Debug
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --max-workers=2 :app:testGithubDebugUnitTest --tests me.rerere.rikkahub.plus.PluginHostTest :app:assembleGithubDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RikkaPlus-arm64-debug
+          path: app/build/outputs/apk/github/debug/*arm64-v8a*.apk
+          if-no-files-found: error
+          retention-days: 7
