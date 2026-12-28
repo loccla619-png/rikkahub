@@ -1,5 +1,8 @@
 package me.rerere.rikkahub.data.ai
 
+import me.rerere.rikkahub.plus.Hook
+import me.rerere.rikkahub.plus.PluginHost
+
 import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
@@ -283,7 +286,18 @@ class ChatRequestFactory(
             },
             sessionId = turn.conversationId.toString(),
         )
-        return StepRequest(requestMessages, params)
+        // Apply after templating so imported instructions remain literal text.
+        val rules = PluginHost.instructions(Hook.CHAT, listOf(assistant.privatePlugins))
+        if (rules.isEmpty()) return StepRequest(requestMessages, params)
+        val index = requestMessages.indexOfFirst { it.role == MessageRole.SYSTEM }
+        val augmented = requestMessages.toMutableList()
+        if (index < 0) {
+            augmented.add(0, UIMessage.system(prompt = rules).copy(isSynthetic = true))
+        } else {
+            val original = augmented[index]
+            augmented[index] = original.copy(parts = original.parts + UIMessagePart.Text("\n\n$rules"))
+        }
+        return StepRequest(augmented, params)
     }
 }
 

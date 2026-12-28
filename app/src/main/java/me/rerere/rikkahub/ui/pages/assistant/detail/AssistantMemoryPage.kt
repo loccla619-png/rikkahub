@@ -267,6 +267,12 @@ private fun MemorySettingsTab(
             )
         }
 
+        androidx.compose.runtime.key(assistant.id) {
+            me.rerere.rikkahub.plus.PluginSettings(assistant.privatePlugins, assistant.enableMemory) {
+                onUpdateAssistant(assistant.copy(privatePlugins = it))
+            }
+        }
+
         CardGroup {
             switchItem(
                 checked = assistant.enableTimeReminder,

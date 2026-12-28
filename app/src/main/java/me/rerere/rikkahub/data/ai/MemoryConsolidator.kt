@@ -1,5 +1,8 @@
 package me.rerere.rikkahub.data.ai
 
+import me.rerere.rikkahub.plus.Hook
+import me.rerere.rikkahub.plus.PluginHost
+
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance
@@ -180,7 +183,9 @@ class MemoryConsolidator(
         val tools = buildMemoryTools(memoryRepository, memoryId)
             .filter { fullReview || it.name != MemoryToolNames.DELETE } +
             createMemoryConversationTools(conversationRepo, assistantIds)
-        val systemPrompt = buildMemoryConsolidationPrompt(fullReview)
+        val extra = PluginHost.instructions(Hook.DREAM, assistants.map { it.privatePlugins })
+        val systemPrompt = buildMemoryConsolidationPrompt(fullReview) +
+            if (extra.isEmpty()) "" else "\n\n$extra"
         // 整次整理的每一步用同一个会话 ID，服务端才能命中前面几步的缓存
         val params = backgroundTextGenerationParams(model, Uuid.random(), reasoningLevel)
         val hooks = object : AgentHooks {
