@@ -35,7 +35,7 @@ jobs:
           {
             "project_info":{"project_number":"000000000000","project_id":"demo-rikkaplus"},
             "client":[{
-              "client_info":{"mobilesdk_app_id":"1:000000000000:android:0000000000000000","android_client_info":{"package_name":"me.rerere.rikkahub.debug"}},
+              "client_info":{"mobilesdk_app_id":"1:000000000000:android:0000000000000000","android_client_info":{"package_name":"me.rerere.rikkahub.pluspreview"}},
               "api_key":[{"current_key":"debug-placeholder-not-a-credential"}]
             }],
             "configuration_version":"1"
@@ -43,7 +43,7 @@ jobs:
           EOF
           cat > app/src/githubDebug/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <application>
+            <application xmlns:tools="http://schemas.android.com/tools" android:label="RikkaPlus 0.2" tools:replace="android:label">
               <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true"/>
               <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false"/>
             </application>
@@ -52,10 +52,10 @@ jobs:
       - name: Run plugin tests and assemble Github Debug
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --max-workers=2 :app:testGithubDebugUnitTest --tests me.rerere.rikkahub.plus.PluginHostTest :app:assembleGithubDebug
+          ./gradlew --no-daemon --max-workers=2 :app:testGithubDebugUnitTest --tests 'me.rerere.rikkahub.plus.*' :app:assembleGithubDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: RikkaPlus-arm64-debug
+          name: RikkaPlus-02-arm64-debug
           path: app/build/outputs/apk/github/debug/*arm64-v8a*.apk
           if-no-files-found: error
           retention-days: 7

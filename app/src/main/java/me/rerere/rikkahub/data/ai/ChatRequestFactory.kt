@@ -155,7 +155,27 @@ class ChatRequestFactory(
         val hooks = object : AgentHooks {
             override suspend fun prepareStep(messages: List<UIMessage>): StepRequest {
                 Log.i(TAG, "prepareStep: ${turn.model.id}")
-                return buildStep(turn, messages, processingStatus)
+                val step = buildStep(turn, messages, processingStatus)
+                val a = turn.assistant
+                me.rerere.rikkahub.plus.inspector.record(a.id.toString(), turn.model.modelId) {
+                    val custom = turn.conversationSystemPrompt?.takeIf { a.allowConversationSystemPrompt && it.isNotBlank() }
+                    add(if (custom == null) "来源 · 助手设定" else "来源 · 会话设定", custom ?: a.systemPrompt)
+                    val plugin = PluginHost.instructions(Hook.CHAT, listOf(a.privatePlugins))
+                    add("来源 · 私人插件", plugin.ifBlank { "无聊天规则" })
+                    add("工具清单", turn.tools.joinToString("\n") { it.name }.ifBlank { "无工具" })
+                    step.messages.forEachIndexed { i, m ->
+                        val role = when (m.role) {
+                            MessageRole.SYSTEM -> "系统"
+                            MessageRole.ASSISTANT -> "助手"
+                            MessageRole.USER -> "用户"
+                            MessageRole.TOOL -> "工具"
+                        }
+                        val body = m.parts.joinToString("") { (it as? UIMessagePart.Text)?.text ?: "〔非文本已略〕" }
+                        add("消息 ${i + 1} · $role", body)
+                    }
+                    if (a.enableMemory) add("来源 · 记忆（模板处理前）", buildMemoryPrompt(turn.memories))
+                }
+                return step
             }
 
             override suspend fun previewStep(message: UIMessage, newPartsFrom: Int) =
